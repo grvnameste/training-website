@@ -457,9 +457,9 @@ export default function StudentDashboard() {
                   ? 'Every lesson in your current courses is complete. Explore the catalog for your next path.'
                   : 'Choose a published course and your next lesson will appear here.'}
               </p>
-              <Link href="/student/courses">
+              <Link href="/student/career-paths">
                 <Button className="mt-4 h-10 rounded-xl bg-slate-900 px-5 text-white hover:bg-slate-800">
-                  Explore courses <ArrowRight size={15} />
+                  Explore career paths <ArrowRight size={15} />
                 </Button>
               </Link>
             </section>
@@ -736,7 +736,7 @@ export default function StudentDashboard() {
           <div>
             <SectionHeading
               title="Your courses"
-              action={{ label: 'Browse catalog', href: '/student/courses' }}
+              action={{ label: 'Browse career paths', href: '/student/career-paths' }}
             />
 
             {courses.length === 0 ? (

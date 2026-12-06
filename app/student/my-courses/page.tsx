@@ -62,9 +62,9 @@ export default function MyCoursesPage() {
             Continue where you left off. Progress reflects completed lessons only.
           </p>
         </div>
-        <Link href="/student/courses">
+        <Link href="/student/career-paths">
           <Button variant="outline" className="rounded-full">
-            Browse catalog
+            Browse career paths
           </Button>
         </Link>
       </div>
@@ -84,9 +84,9 @@ export default function MyCoursesPage() {
           <p className="mt-1 text-sm text-slate-500">
             Enroll in a free course or ask your institute to grant access.
           </p>
-          <Link href="/student/courses">
+          <Link href="/student/career-paths">
             <Button className="mt-5 rounded-full bg-blue-600 text-white hover:bg-blue-700">
-              Explore courses
+              Explore career paths
             </Button>
           </Link>
         </Card>

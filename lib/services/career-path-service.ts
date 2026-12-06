@@ -4,6 +4,8 @@ import {
   careerPaths,
   careerPathCourses,
   courses,
+  entitlements,
+  plans,
 } from '@/lib/db/schema'
 import type { AuthContext } from '@/lib/auth/server'
 import { notFound, conflict } from '@/lib/http/errors'
@@ -198,6 +200,77 @@ export async function removeCourseFromPath(
  * Reorders courses within a career path.
  * The positions are updated to match the new order.
  */
+export async function assertCareerPathCourseUnlocked(
+  profileId: string,
+  pathId: string,
+  courseId: string
+) {
+  const [path] = await db
+    .select({ id: careerPaths.id })
+    .from(careerPaths)
+    .where(eq(careerPaths.id, pathId))
+    .limit(1)
+
+  if (!path) {
+    return { unlocked: false, reason: 'not_found' }
+  }
+
+  const [course] = await db
+    .select({ id: courses.id })
+    .from(courses)
+    .where(eq(courses.id, courseId))
+    .limit(1)
+
+  if (!course) {
+    return { unlocked: false, reason: 'course_not_found' }
+  }
+
+  // Check if course is already unlocked via entitlements
+  const [entitlement] = await db
+    .select()
+    .from(entitlements)
+    .where(
+      and(
+        eq(entitlements.studentId, profileId),
+        eq(entitlements.courseId, courseId)
+      )
+    )
+    .limit(1)
+
+  if (entitlement) {
+    return { unlocked: true }
+  }
+
+  // Check if course is in a free course path (no plan required)
+  const [pathWithCourses] = await db
+    .select({ id: careerPaths.id, sortOrder: careerPaths.sortOrder })
+    .from(careerPaths)
+    .where(eq(careerPaths.id, pathId))
+    .limit(1)
+
+  if (pathWithCourses.sortOrder === undefined || pathWithCourses.sortOrder === null) {
+    return { unlocked: true }
+  }
+
+  // Check for plan requirement - path has sortOrder, may require plan
+  const [plan] = await db
+    .select({ id: plans.id })
+    .from(plans)
+    .where(
+      and(
+        eq(plans.name, 'Free'),
+        eq(plans.status, 'published')
+      )
+    )
+    .limit(1)
+
+  if (plan) {
+    return { unlocked: true }
+  }
+
+  return { unlocked: false, reason: 'plan_required' }
+}
+
 export async function reorderCoursesInPath(
   pathId: string,
   courseIds: string[]
@@ -232,6 +305,32 @@ export async function reorderCoursesInPath(
 /**
  * Gets all career paths with their assigned courses, ordered by position.
  */
+export async function selectCareerPath(
+  profileId: string,
+  slug: string
+) {
+  const [path] = await db
+    .select({ id: careerPaths.id, slug: careerPaths.slug, sortOrder: careerPaths.sortOrder })
+    .from(careerPaths)
+    .where(eq(careerPaths.slug, slug))
+    .limit(1)
+
+  if (!path) return null
+
+  const courses = await getCareerPathsWithCourses()
+    .then((paths) => paths.find((p) => p.id === path.id))
+
+  if (!courses) return null
+
+  return {
+    id: path.id,
+    slug: path.slug,
+    title: courses.title,
+    courses: courses.courses,
+    unlocked: await assertCareerPathCourseUnlocked(profileId, path.id, courses.courses[0]?.id ?? ''),
+  }
+}
+
 export async function getCareerPathsWithCourses() {
   const pathRows = await db
     .select({

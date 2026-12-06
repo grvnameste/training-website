@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { AlertTriangle, ArrowRight, Loader2 } from 'lucide-react'
+import { AlertTriangle, Loader2 } from 'lucide-react'
 import { formatMinutes, PathIcon, pathAccent } from './_components/path-visuals'
 
 type PathSummary = {
@@ -49,47 +49,6 @@ function DotGrid() {
         <span key={`${color}-${index}`} className={`h-3.5 w-3.5 rounded-full ${color}`} />
       ))}
     </div>
-  )
-}
-
-function ActivePathBanner({ path }: { path: PathSummary }) {
-  const accent = pathAccent(path.accent)
-  const percentage =
-    path.courseCount === 0
-      ? 0
-      : Math.round((path.completedCourseCount / path.courseCount) * 100)
-
-  return (
-    <section
-      className={'flex flex-col gap-5 rounded-2xl border border-slate-200 p-5 md:flex-row md:items-center md:justify-between md:p-6 ' + accent.tile}
-      aria-label="Current career pathway"
-    >
-      <div className="flex min-w-0 items-center gap-4">
-        <PathIcon icon={path.icon} accent={path.accent} size="sm" />
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-500">
-            Your current pathway
-          </p>
-          <h2 className={'mt-0.5 truncate text-xl font-bold ' + accent.heading}>
-            {path.title}
-          </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            {path.completedCourseCount} of {path.courseCount} courses complete
-          </p>
-          <div className="mt-2 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-white/70">
-            <div
-              className={'h-full rounded-full ' + accent.circle}
-              style={{ width: `${percentage}%` }}
-            />
-          </div>
-        </div>
-      </div>
-      <Link href={`/student/career-paths/${path.slug}`} className="shrink-0">
-        <Button className="rounded-md bg-slate-900 px-5 font-semibold text-white hover:bg-slate-800">
-          Continue pathway <ArrowRight className="ml-2 h-4 w-4" />
-        </Button>
-      </Link>
-    </section>
   )
 }
 
@@ -217,24 +176,20 @@ export default function CareerPathsPage() {
           <p className="mt-1 text-sm text-slate-500">
             Pathways will appear here once courses are grouped into a track.
           </p>
-          <Link href="/student/courses">
+          <Link href="/student/career-paths">
             <Button variant="outline" className="mt-5 rounded-md">
-              Browse all courses
+              Browse all career paths
             </Button>
           </Link>
         </div>
       ) : (
         <>
-          {data!.activePath ? (
-            <ActivePathBanner path={data!.activePath} />
-          ) : (
-            <div className="rounded-2xl border border-dashed border-teal-300 bg-teal-50/50 p-5 text-sm text-teal-900">
-              <span className="font-semibold">
-                Choose your first pathway.
-              </span> Pick a track below and start with its first course. You can
-              switch pathways at any time without losing progress.
-            </div>
-          )}
+          <div className="rounded-2xl border border-dashed border-teal-300 bg-teal-50/50 p-5 text-sm text-teal-900">
+            <span className="font-semibold">
+              Choose your first pathway.
+            </span> Pick a track below and start with its first course. You can
+            switch pathways at any time without losing progress.
+          </div>
 
           <section aria-labelledby="pathway-options-heading">
             <h2 id="pathway-options-heading" className="sr-only">

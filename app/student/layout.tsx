@@ -36,7 +36,6 @@ const NAV_ITEMS = [
   { href: '/student/my-courses', icon: Library, label: 'My Courses' },
   { href: '/student/assignments', icon: ClipboardList, label: 'Assignments' },
   { href: '/student/projects', icon: FolderKanban, label: 'Projects' },
-  { href: '/student/courses', icon: GraduationCap, label: 'Courses' },
   { href: '/student/skills', icon: BookOpen, label: 'Skills' },
   { href: '/student/activity', icon: Activity, label: 'Activity' },
   { href: '/student/result', icon: BarChart3, label: 'Result' },

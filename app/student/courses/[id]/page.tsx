@@ -231,7 +231,7 @@ function CourseDetailContent() {
     return (
       <div className="mx-auto max-w-lg py-20 text-center">
         <p className="text-sm text-slate-500">{error || 'Course not found'}</p>
-        <Link href={pathContext ? `/student/career-paths/${pathContext.slug}` : '/student/courses'}>
+        <Link href={pathContext ? `/student/career-paths/${pathContext.slug}` : '/student/career-paths'}>
           <Button variant="outline" className="mt-4">
             {pathContext ? 'Back to pathway' : 'Back to catalog'}
           </Button>
@@ -279,6 +279,19 @@ function CourseDetailContent() {
   return (
     <div className="space-y-7">
       {pathContext ? (
+        <div className="flex items-center gap-3 mb-4">
+          <span className="text-sm font-medium text-slate-500">
+            {pathContext.title}
+          </span>
+          <ArrowLeft className="h-3 w-3 text-slate-400" />
+        </div>
+      ) : (
+        <div className="hidden">
+          <span></span>
+        </div>
+      )}
+
+      {pathContext ? (
         <Link
           href={`/student/career-paths/${pathContext.slug}`}
           className="inline-flex items-center gap-2 rounded-full border border-slate-800 px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-slate-900 hover:text-white"
@@ -287,10 +300,10 @@ function CourseDetailContent() {
         </Link>
       ) : (
         <Link
-          href="/student/courses"
+          href="/student/career-paths"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-blue-600"
         >
-          <ArrowLeft className="h-4 w-4" /> Back to catalog
+          <ArrowLeft className="h-4 w-4" /> Back to career pathways
         </Link>
       )}
 

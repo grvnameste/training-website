@@ -117,7 +117,7 @@ export default function CareerPathDetailPage() {
 
       toast.success('Enrolled in course')
       if (payload.firstLessonId) {
-        router.push(`/student/courses/${courseId}/play/${payload.firstLessonId}`)
+        router.push(`/student/career-paths/${data.path.slug}/courses/${courseId}/play/${payload.firstLessonId}`)
         return
       }
       await load()
@@ -140,11 +140,6 @@ export default function CareerPathDetailPage() {
     return (
       <div className="mx-auto max-w-lg py-20 text-center">
         <p className="text-sm text-slate-500">{error || 'Career pathway not found'}</p>
-        <Link href="/student/career-paths">
-          <Button variant="outline" className="mt-4 rounded-md">
-            Back to career pathways
-          </Button>
-        </Link>
       </div>
     )
   }
@@ -158,13 +153,6 @@ export default function CareerPathDetailPage() {
 
   return (
     <div className="space-y-7">
-      <Link
-        href="/student/career-paths"
-        className="inline-flex items-center gap-2 rounded-full border border-slate-800 px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-slate-900 hover:text-white"
-      >
-        <ArrowLeft className="h-4 w-4" /> All career pathways
-      </Link>
-
       <section className={`overflow-hidden rounded-2xl border border-slate-200 ${accent.tile}`}>
         <div className="flex flex-col gap-6 p-6 md:flex-row md:items-center md:p-10">
           <PathIcon icon={path.icon} accent={path.accent} size="lg" />
