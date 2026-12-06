@@ -38,18 +38,18 @@ if (command === 'fresh') {
   }
 }
 
-const directory = join(process.cwd(), 'supabase', 'migrations')
+const directory = join(process.cwd(), 'database', 'migrations')
 const files = readdirSync(directory)
   .filter((file) => file.endsWith('.sql'))
   .sort()
 const migrations = files.map((file) => readMigration(file))
 
-const drizzleDirectory = join(process.cwd(), 'drizzle')
+const drizzleDirectory = join(process.cwd(), 'database', 'drizzle')
 const drizzleFiles = readdirSync(drizzleDirectory)
   .filter((file) => file.endsWith('.sql'))
   .sort()
 const baselineFile = drizzleFiles.at(-1)
-const platformFile = join(process.cwd(), 'supabase', 'baseline', 'platform.sql')
+const platformFile = join(process.cwd(), 'database', 'baseline', 'platform.sql')
 
 const LEDGER_LOCK_ID = 730501
 
@@ -169,7 +169,7 @@ async function commandBaseline(sql) {
 
 async function commandFresh(sql) {
   if (!baselineFile) {
-    console.error('No Drizzle baseline SQL found in ./drizzle')
+    console.error('No Drizzle baseline SQL found in ./database/drizzle')
     process.exitCode = 1
     return
   }
@@ -193,7 +193,7 @@ async function commandFresh(sql) {
 
   if (dryRun) {
     console.log(`would apply ${baselineFile}`)
-    console.log('would apply supabase/baseline/platform.sql')
+    console.log('would apply database/baseline/platform.sql')
     console.log(`would record ${migrations.length} migrations in schema_migrations`)
     return
   }
@@ -214,7 +214,7 @@ async function commandFresh(sql) {
     }
   })
 
-  console.log(`Applied ${baselineFile} and supabase/baseline/platform.sql`)
+  console.log(`Applied ${baselineFile} and database/baseline/platform.sql`)
   console.log(`Recorded ${migrations.length} migrations as represented by the baseline`)
 }
 

@@ -92,7 +92,7 @@ try {
     where schemaname = 'public' and indexname = 'entitlements_active_student_course_key'
   `
 
-  const migrationFiles = readdirSync(join(process.cwd(), 'supabase', 'migrations'))
+  const migrationFiles = readdirSync(join(process.cwd(), 'database', 'migrations'))
     .filter((file) => file.endsWith('.sql'))
     .sort()
   const ledgerRows = tables.has('schema_migrations')

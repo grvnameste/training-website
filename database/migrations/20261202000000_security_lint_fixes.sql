@@ -4,7 +4,7 @@
 --   0028/0029 anon/authenticated can execute SECURITY DEFINER function
 --
 -- Guards keep this migration portable to non-Supabase databases built from
--- drizzle/ plus supabase/baseline/platform.sql, where the flagged functions
+-- database/drizzle/ plus database/baseline/platform.sql, where the flagged functions
 -- and storage.objects do not exist.
 
 do $$

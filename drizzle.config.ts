@@ -13,7 +13,7 @@ if (typeof process.loadEnvFile === 'function') {
 export default defineConfig({
   dialect: 'postgresql',
   schema: './lib/db/schema.ts',
-  out: './drizzle',
+  out: './database/drizzle',
   dbCredentials: {
     url: process.env.DATABASE_URL!,
   },
