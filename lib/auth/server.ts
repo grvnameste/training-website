@@ -24,7 +24,6 @@ export interface AuthProfile {
   avatar?: string
   about?: string
   projects?: any[]
-  skills?: any[]
   resume_data?: any
 }
 
@@ -61,7 +60,6 @@ function toAuthProfile(user: CredentialUser, profile: ProfileRow): AuthProfile {
     avatar: profile.avatarUrl ?? profile.avatar ?? undefined,
     about: profile.about ?? undefined,
     projects: Array.isArray(profile.projects) ? profile.projects : undefined,
-    skills: Array.isArray(profile.skills) ? profile.skills : undefined,
     resume_data: profile.resumeData ?? undefined,
   }
 }
@@ -169,7 +167,7 @@ function matchesAllowedRole(context: AuthContext, allowedRoles: string[]): boole
   if (allowedRoles.includes(context.role)) return true
 
   const membershipRoles = new Set(context.companies.map((company) => company.role))
-  if (allowedRoles.includes('teacher')) {
+  if (allowedRoles.includes('instructor')) {
     if (membershipRoles.has('instructor') || membershipRoles.has('org_admin')) return true
   }
   if (allowedRoles.includes('super_admin') && membershipRoles.has('org_admin')) {

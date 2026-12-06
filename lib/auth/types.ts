@@ -1,15 +1,14 @@
-export type UserRole = 'student' | 'teacher' | 'super_admin'
+export type UserRole = 'student' | 'instructor' | 'super_admin'
 
-export type MembershipRole = 'org_admin' | 'instructor' | 'mentor' | 'student'
+export type MembershipRole = 'org_admin' | 'instructor' | 'student'
 
 export type Portal = 'student' | 'instructor' | 'admin'
 
-export const USER_ROLES: UserRole[] = ['student', 'teacher', 'super_admin']
+export const USER_ROLES: UserRole[] = ['student', 'instructor', 'super_admin']
 
 export const MEMBERSHIP_ROLES: MembershipRole[] = [
   'org_admin',
   'instructor',
-  'mentor',
   'student',
 ]
 

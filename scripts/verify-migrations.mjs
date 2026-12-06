@@ -47,6 +47,8 @@ const requiredTables = [
   'project_milestone_submissions',
   'project_milestone_files',
   'notifications',
+  'plans',
+  'student_plans',
   'schema_migrations',
 ]
 

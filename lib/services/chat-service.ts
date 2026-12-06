@@ -5,7 +5,7 @@ import type { AuthContext } from '@/lib/auth/server'
 import { notFound } from '@/lib/http/errors'
 
 export async function listChatRooms(ctx: AuthContext) {
-  const isStaff = ctx.role === 'teacher' || ctx.role === 'super_admin'
+  const isStaff = ctx.role === 'instructor' || ctx.role === 'super_admin'
   const rows = await db
     .select({
       id: chatRooms.id,

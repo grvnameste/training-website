@@ -22,7 +22,6 @@ type Course = {
   title: string
   subtitle: string | null
   description: string | null
-  price: number
   thumbnailUrl: string | null
   level: string
   estimatedMinutes: number | null
@@ -100,7 +99,7 @@ export default function CoursePreviewPage() {
           </Link>
           <div className="max-w-3xl space-y-4">
             <span className="inline-block rounded-full border border-blue-500/30 bg-blue-600/20 px-3 py-1 text-xs font-bold uppercase tracking-wider text-blue-400">
-              {course.price === 0 ? 'Free course' : 'Premium course'}
+              All-access course
             </span>
             <h1 className="text-4xl font-black leading-tight text-white md:text-5xl">
               {course.title}
@@ -187,9 +186,9 @@ export default function CoursePreviewPage() {
 
         <div className="lg:col-span-1">
           <div className="sticky top-24 rounded-3xl border border-slate-200 bg-white p-7 shadow-xl shadow-slate-200/60">
-            <p className="text-sm font-medium text-slate-400">Total investment</p>
-            <h3 className="mt-1 text-4xl font-black text-slate-900">
-              {course.price === 0 ? <span className="text-emerald-600">FREE</span> : `₹${course.price}`}
+            <p className="text-sm font-medium text-slate-400">Access</p>
+            <h3 className="mt-1 text-3xl font-black leading-tight text-slate-900">
+              Included in every plan
             </h3>
 
             <div className="mt-6 space-y-3">
@@ -198,13 +197,11 @@ export default function CoursePreviewPage() {
                   {user ? 'Open course' : 'Sign in to enroll'}
                 </Button>
               </Link>
-              {course.price > 0 && (
-                <Link href="/contact" className="block w-full">
-                  <Button variant="outline" className="h-12 w-full rounded-2xl">
-                    Contact institute
-                  </Button>
-                </Link>
-              )}
+              <Link href="/plans" className="block w-full">
+                <Button variant="outline" className="h-12 w-full rounded-2xl">
+                  See plans
+                </Button>
+              </Link>
             </div>
 
             <div className="mt-8 space-y-3">

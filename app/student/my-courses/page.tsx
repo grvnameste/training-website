@@ -12,7 +12,6 @@ type Course = {
   title: string
   description: string | null
   thumbnailUrl: string | null
-  price: string | null
   progress: {
     percentage: number
     completedLessons: number

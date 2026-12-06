@@ -12,7 +12,7 @@ import { getCertificateReadiness } from '@/lib/services/certificate-service'
 
 export async function GET() {
   try {
-    const authResult = await requireRole(['teacher', 'super_admin'])
+    const authResult = await requireRole(['instructor', 'super_admin'])
     if (!authResult.success) return authResult.response
 
     const isSuperAdmin = authResult.context.role === 'super_admin'

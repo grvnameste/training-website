@@ -8,7 +8,7 @@ export async function GET(
   { params }: { params: Promise<{ capstoneId: string; studentId: string }> }
 ) {
   try {
-    const authResult = await requireRole(['teacher', 'super_admin'])
+    const authResult = await requireRole(['instructor', 'super_admin'])
     if (!authResult.success) return authResult.response
     const { capstoneId, studentId } = await params
     const board = await getInstructorBoard(authResult.context, capstoneId, studentId)

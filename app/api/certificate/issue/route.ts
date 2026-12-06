@@ -17,6 +17,10 @@ import {
 } from '@/lib/services/course-access-service'
 import { getCertificateReadiness } from '@/lib/services/certificate-service'
 import { recordAudit } from '@/lib/services/audit-service'
+import {
+  createCertificateSerial,
+  createVerificationToken,
+} from '@/lib/certificates/tokens'
 
 const bodySchema = z.object({
   studentId: z.string().uuid(),
@@ -26,7 +30,7 @@ const bodySchema = z.object({
 export async function POST(req: Request) {
   try {
     assertSameOrigin(req)
-    const authResult = await requireRole(['teacher', 'super_admin'])
+    const authResult = await requireRole(['instructor', 'super_admin'])
     if (!authResult.success) return authResult.response
 
     const parsed = bodySchema.safeParse(await parseJson(req))
@@ -92,6 +96,8 @@ export async function POST(req: Request) {
           courseId,
           studentName: student.name || student.fullName || 'Student',
           courseName: capstone.title,
+          serial: createCertificateSerial(),
+          verificationToken: createVerificationToken(),
         })
         .onConflictDoNothing({
           target: [certificates.studentId, certificates.courseId],

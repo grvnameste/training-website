@@ -17,7 +17,7 @@ export async function GET(req: Request) {
     const capstoneId = searchParams.get('capstoneId')
     if (!capstoneId) throw badRequest('capstoneId is required')
 
-    const isStaff = authResult.context.role === 'teacher' || authResult.context.role === 'super_admin'
+    const isStaff = authResult.context.role === 'instructor' || authResult.context.role === 'super_admin'
     if (isStaff) {
       await assertCourseManage(authResult.context, capstoneId)
     }
@@ -55,7 +55,7 @@ const bodySchema = z.object({
 export async function POST(req: Request) {
   try {
     assertSameOrigin(req)
-    const authResult = await requireRole(['teacher', 'super_admin'])
+    const authResult = await requireRole(['instructor', 'super_admin'])
     if (!authResult.success) return authResult.response
 
     const parsed = bodySchema.safeParse(await parseJson(req))

@@ -20,7 +20,7 @@ export async function GET(
   { params }: { params: Promise<{ templateId: string }> }
 ) {
   try {
-    const authResult = await requireRole(['teacher', 'super_admin'])
+    const authResult = await requireRole(['instructor', 'super_admin'])
     if (!authResult.success) return authResult.response
     const { templateId } = await params
     const template = await assertTemplateManage(authResult.context, templateId)
@@ -37,7 +37,7 @@ export async function PATCH(
 ) {
   try {
     assertSameOrigin(req)
-    const authResult = await requireRole(['teacher', 'super_admin'])
+    const authResult = await requireRole(['instructor', 'super_admin'])
     if (!authResult.success) return authResult.response
     const { templateId } = await params
     const parsed = schema.safeParse(await parseJson(req))
@@ -55,7 +55,7 @@ export async function DELETE(
 ) {
   try {
     assertSameOrigin(req)
-    const authResult = await requireRole(['teacher', 'super_admin'])
+    const authResult = await requireRole(['instructor', 'super_admin'])
     if (!authResult.success) return authResult.response
     const { templateId } = await params
     await deleteTemplate(authResult.context, templateId)

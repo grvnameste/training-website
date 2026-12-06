@@ -91,7 +91,7 @@ async function ensureBoard(capstoneId: string, studentId: string) {
 export async function POST(req: Request) {
   try {
     assertSameOrigin(req)
-    const authResult = await requireRole(['teacher', 'super_admin'])
+    const authResult = await requireRole(['instructor', 'super_admin'])
     if (!authResult.success) return authResult.response
 
     const parsed = bodySchema.safeParse(await parseJson(req))

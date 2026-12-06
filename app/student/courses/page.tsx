@@ -20,7 +20,6 @@ type CatalogCourse = {
   title: string
   subtitle: string | null
   description: string | null
-  price: number
   thumbnailUrl: string | null
   level: string
   estimatedMinutes: number | null
@@ -40,11 +39,6 @@ type EnrolledCourse = {
 }
 
 const LEVELS = ['all', 'beginner', 'intermediate', 'advanced'] as const
-const PRICES = [
-  { value: 'all', label: 'All prices' },
-  { value: 'free', label: 'Free' },
-  { value: 'paid', label: 'Paid' },
-] as const
 
 export default function CoursesListPage() {
   const router = useRouter()
@@ -53,7 +47,6 @@ export default function CoursesListPage() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [level, setLevel] = useState<(typeof LEVELS)[number]>('all')
-  const [price, setPrice] = useState<'all' | 'free' | 'paid'>('all')
   const [topic, setTopic] = useState('')
 
   useEffect(() => {
@@ -65,7 +58,6 @@ export default function CoursesListPage() {
         const params = new URLSearchParams()
         if (search.trim()) params.set('q', search.trim())
         if (level !== 'all') params.set('level', level)
-        if (price !== 'all') params.set('price', price)
         if (topic.trim()) params.set('topic', topic.trim())
 
         const [catalogRes, enrolledRes] = await Promise.all([
@@ -100,7 +92,7 @@ export default function CoursesListPage() {
       controller.abort()
       clearTimeout(timer)
     }
-  }, [search, level, price, topic])
+  }, [search, level, topic])
 
   const topics = useMemo(() => {
     const set = new Set<string>()
@@ -157,21 +149,6 @@ export default function CoursesListPage() {
               {value === 'all' ? 'All levels' : value}
             </button>
           ))}
-          <span className="mx-1 h-4 w-px bg-slate-200" />
-          {PRICES.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => setPrice(option.value)}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                price === option.value
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
         </div>
 
         {topics.length > 0 && (
@@ -210,7 +187,6 @@ export default function CoursesListPage() {
             onClick={() => {
               setSearch('')
               setLevel('all')
-              setPrice('all')
               setTopic('')
             }}
           >
@@ -298,8 +274,8 @@ export default function CoursesListPage() {
                   )}
 
                   <div className="mt-auto flex items-center justify-between pt-2">
-                    <span className="font-semibold text-slate-900">
-                      {course.price === 0 ? 'Free' : `₹${course.price}`}
+                    <span className="text-[11px] font-semibold uppercase tracking-widest text-teal-700">
+                      In every plan
                     </span>
                     <Button
                       size="sm"

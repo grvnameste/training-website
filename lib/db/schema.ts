@@ -367,7 +367,10 @@ export const certificates = pgTable(
     courseId: uuid('course_id').notNull(),
     studentName: text('student_name').notNull(),
     courseName: text('course_name').notNull(),
+    serial: text('serial').notNull().unique(),
+    verificationToken: text('verification_token').notNull().unique(),
     issuedAt: timestamp('issued_at', { withTimezone: false }).notNull().defaultNow(),
+    revokedAt: timestamp('revoked_at', { withTimezone: false }),
   },
   (table) => [unique('certificates_student_course_key').on(table.studentId, table.courseId)]
 )
@@ -556,6 +559,112 @@ export const studentPreferences = pgTable('student_preferences', {
   onboardingCompletedAt: timestamp('onboarding_completed_at', { withTimezone: true }),
   ...timestamps,
 })
+
+export const careerPaths = pgTable(
+  'career_paths',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    slug: text('slug').notNull().unique(),
+    title: text('title').notNull(),
+    subtitle: text('subtitle'),
+    summary: text('summary'),
+    description: text('description'),
+    icon: text('icon').notNull().default('monitor-cog'),
+    accent: text('accent').notNull().default('teal'),
+    level: text('level').notNull().default('beginner'),
+    estimatedMinutes: integer('estimated_minutes'),
+    sortOrder: integer('sort_order').notNull().default(0),
+    status: text('status').notNull().default('published'),
+    ...timestamps,
+  },
+  (table) => [index('career_paths_status_sort_idx').on(table.status, table.sortOrder)]
+)
+
+export const careerPathCourses = pgTable(
+  'career_path_courses',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    pathId: uuid('path_id')
+      .notNull()
+      .references(() => careerPaths.id, { onDelete: 'cascade' }),
+    courseId: uuid('course_id')
+      .notNull()
+      .references(() => courses.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique('career_path_courses_path_course_key').on(table.pathId, table.courseId),
+    unique('career_path_courses_path_position_key').on(table.pathId, table.position),
+    index('career_path_courses_path_idx').on(table.pathId),
+  ]
+)
+
+export const studentCareerPaths = pgTable(
+  'student_career_paths',
+  {
+    studentId: uuid('student_id')
+      .primaryKey()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    pathId: uuid('path_id')
+      .notNull()
+      .references(() => careerPaths.id, { onDelete: 'restrict' }),
+    selectedAt: timestamp('selected_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [index('student_career_paths_path_idx').on(table.pathId)]
+)
+
+export const plans = pgTable(
+  'plans',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    tagline: text('tagline'),
+    description: text('description'),
+    price: numeric('price').notNull().default('0'),
+    currency: text('currency').notNull().default('INR'),
+    interval: text('interval').notNull().default('month'),
+    features: jsonb('features').$type<string[]>().notNull().default([]),
+    allCourses: boolean('all_courses').notNull().default(true),
+    sortOrder: integer('sort_order').notNull().default(0),
+    status: text('status').notNull().default('published'),
+    isFeatured: boolean('is_featured').notNull().default(false),
+    ...timestamps,
+  },
+  (table) => [index('plans_status_sort_idx').on(table.status, table.sortOrder)]
+)
+
+export const studentPlans = pgTable(
+  'student_plans',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    studentId: uuid('student_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    planId: uuid('plan_id')
+      .notNull()
+      .references(() => plans.id, { onDelete: 'restrict' }),
+    status: text('status').notNull().default('active'),
+    source: text('source').notNull().default('self'),
+    grantedBy: uuid('granted_by').references(() => users.id, { onDelete: 'set null' }),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }).notNull(),
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    index('student_plans_student_idx').on(table.studentId),
+    index('student_plans_plan_idx').on(table.planId),
+    uniqueIndex('student_plans_active_student_key')
+      .on(table.studentId)
+      .where(sql`${table.status} = 'active'`),
+  ]
+)
 
 export const assignments = pgTable(
   'assignments',
@@ -884,6 +993,104 @@ export const auditLogs = pgTable(
   (table) => [index('audit_logs_resource_idx').on(table.resourceType, table.resourceId)]
 )
 
+export const skills = pgTable('skills', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull(),
+  slug: text('slug').notNull().unique(),
+  category: text('category'),
+  aliases: jsonb('aliases').$type<string[]>().notNull().default([]),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const userSkills = pgTable(
+  'user_skills',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    skillId: uuid('skill_id')
+      .notNull()
+      .references(() => skills.id, { onDelete: 'cascade' }),
+    selfRating: integer('self_rating').notNull().default(50),
+    level: text('level').notNull().default('beginner'),
+    verifiedRating: integer('verified_rating'),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    status: text('status').notNull().default('not_attempted'),
+    attemptsUsed: integer('attempts_used').notNull().default(0),
+    ...timestamps,
+  },
+  (table) => [
+    unique('user_skills_profile_skill_key').on(table.profileId, table.skillId),
+    index('user_skills_profile_idx').on(table.profileId),
+  ]
+)
+
+export const questions = pgTable(
+  'questions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    skillId: uuid('skill_id')
+      .notNull()
+      .references(() => skills.id, { onDelete: 'cascade' }),
+    prompt: text('prompt').notNull(),
+    options: jsonb('options').$type<string[]>().notNull(),
+    correctIndex: integer('correct_index').notNull(),
+    explanation: text('explanation'),
+    topic: text('topic'),
+    difficulty: text('difficulty').notNull().default('medium'),
+    active: boolean('active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('questions_skill_idx').on(table.skillId)]
+)
+
+export const assessments = pgTable(
+  'assessments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    skillId: uuid('skill_id')
+      .notNull()
+      .references(() => skills.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    passScore: integer('pass_score').notNull().default(70),
+    timeLimitMinutes: integer('time_limit_minutes'),
+    questionCount: integer('question_count').notNull().default(10),
+    active: boolean('active').notNull().default(true),
+    ...timestamps,
+  },
+  (table) => [unique('assessments_skill_key').on(table.skillId)]
+)
+
+export const assessmentAttempts = pgTable(
+  'assessment_attempts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    assessmentId: uuid('assessment_id')
+      .notNull()
+      .references(() => assessments.id, { onDelete: 'cascade' }),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    attemptNo: integer('attempt_no').notNull(),
+    answers: jsonb('answers').$type<Record<string, number>>(),
+    score: integer('score').notNull().default(0),
+    totalQuestions: integer('total_questions').notNull().default(0),
+    percentage: integer('percentage').notNull().default(0),
+    passed: boolean('passed').notNull().default(false),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+  },
+  (table) => [
+    unique('assessment_attempts_assessment_profile_attempt_key').on(
+      table.assessmentId,
+      table.profileId,
+      table.attemptNo
+    ),
+    index('assessment_attempts_profile_idx').on(table.profileId),
+  ]
+)
+
 export const usersRelations = relations(users, ({ one, many }) => ({
   profile: one(profiles, { fields: [users.id], references: [profiles.userId] }),
   memberships: many(companyMemberships),
@@ -911,4 +1118,19 @@ export const sectionsRelations = relations(sections, ({ one, many }) => ({
 export const lessonsRelations = relations(lessons, ({ one, many }) => ({
   section: one(sections, { fields: [lessons.sectionId], references: [sections.id] }),
   blocks: many(lessonBlocks),
+}))
+
+export const careerPathsRelations = relations(careerPaths, ({ many }) => ({
+  courses: many(careerPathCourses),
+  selections: many(studentCareerPaths),
+}))
+
+export const careerPathCoursesRelations = relations(careerPathCourses, ({ one }) => ({
+  path: one(careerPaths, { fields: [careerPathCourses.pathId], references: [careerPaths.id] }),
+  course: one(courses, { fields: [careerPathCourses.courseId], references: [courses.id] }),
+}))
+
+export const studentCareerPathsRelations = relations(studentCareerPaths, ({ one }) => ({
+  path: one(careerPaths, { fields: [studentCareerPaths.pathId], references: [careerPaths.id] }),
+  student: one(profiles, { fields: [studentCareerPaths.studentId], references: [profiles.id] }),
 }))

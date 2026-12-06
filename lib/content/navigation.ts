@@ -28,6 +28,7 @@ export type MegaMenu = {
 export const navItems: NavItem[] = [
   { label: 'Home', href: '/' },
   { label: 'Courses', href: '/courses' },
+  { label: 'Plans', href: '/plans' },
   { label: 'For Students', href: '/for-students', menu: 'students' },
   { label: 'For Institutions', href: '/for-institution', menu: 'colleges' },
   { label: 'About', href: '/about' },

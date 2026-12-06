@@ -599,7 +599,7 @@ export async function submitAssignment(
       type: 'assignment_submitted',
       title: 'New assignment submission',
       body: `${ctx.profile.name} submitted "${assignment.title}" (attempt ${attempt}).`,
-      linkUrl: `/teacher/assignments/${assignmentId}`,
+      linkUrl: `/instructor/assignments/${assignmentId}`,
       dedupeKey: `assignment-submission:${submission.id}`,
       metadata: {
         assignmentId,

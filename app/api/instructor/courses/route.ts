@@ -12,13 +12,12 @@ const createSchema = z.object({
   title: z.string().min(2).max(200),
   subtitle: z.string().max(300).optional(),
   description: z.string().max(10_000).optional(),
-  price: z.number().min(0).max(10_000_000).optional(),
   level: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
 })
 
 export async function GET() {
   try {
-    const authResult = await requireRole(['teacher', 'super_admin'])
+    const authResult = await requireRole(['instructor', 'super_admin'])
     if (!authResult.success) return authResult.response
 
     const isSuperAdmin = authResult.context.role === 'super_admin'
@@ -28,7 +27,6 @@ export async function GET() {
         title: courses.title,
         subtitle: courses.subtitle,
         description: courses.description,
-        price: courses.price,
         thumbnailUrl: courses.thumbnailUrl,
         status: courses.status,
         createdAt: courses.createdAt,
@@ -44,12 +42,7 @@ export async function GET() {
       )
       .orderBy(desc(courses.createdAt))
 
-    return NextResponse.json({
-      courses: rows.map((course) => ({
-        ...course,
-        price: Number(course.price ?? 0),
-      })),
-    })
+    return NextResponse.json({ courses: rows })
   } catch (error) {
     return toErrorResponse(error)
   }
@@ -58,7 +51,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     assertSameOrigin(req)
-    const authResult = await requireRole(['teacher', 'super_admin'])
+    const authResult = await requireRole(['instructor', 'super_admin'])
     if (!authResult.success) return authResult.response
 
     const parsed = createSchema.safeParse(await parseJson(req))

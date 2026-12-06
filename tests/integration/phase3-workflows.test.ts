@@ -74,7 +74,7 @@ describe('Phase 3 assignment and project workflows', { skip }, () => {
         username: `teacher_${teacherUserId.slice(0, 8)}`,
         email: `teacher_${teacherUserId.slice(0, 8)}@example.test`,
         passwordHash: 'test-only',
-        role: 'teacher',
+        role: 'instructor',
       },
       {
         id: studentUserId,
@@ -93,7 +93,7 @@ describe('Phase 3 assignment and project workflows', { skip }, () => {
         name: 'Integration Instructor',
         fullName: 'Integration Instructor',
         email: `teacher_${teacherUserId.slice(0, 8)}@example.test`,
-        role: 'teacher',
+        role: 'instructor',
       },
       {
         id: studentProfileId,
@@ -171,7 +171,7 @@ describe('Phase 3 assignment and project workflows', { skip }, () => {
         id: teacherUserId,
         username: 'integration_teacher',
         email: 'teacher@example.test',
-        role: 'teacher',
+        role: 'instructor',
         status: 'active',
       },
       profile: {
@@ -181,9 +181,9 @@ describe('Phase 3 assignment and project workflows', { skip }, () => {
         username: 'integration_teacher',
         name: 'Integration Instructor',
         email: 'teacher@example.test',
-        role: 'teacher',
+        role: 'instructor',
       },
-      role: 'teacher',
+      role: 'instructor',
       companies: [
         { id: companyId, name: 'Integration Test Company', slug: 'integration', role: 'instructor' },
       ],

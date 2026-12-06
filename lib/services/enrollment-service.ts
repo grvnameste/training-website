@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import {
   courseEnrollments,
@@ -7,12 +7,12 @@ import {
   profiles,
 } from '@/lib/db/schema'
 import type { AuthContext } from '@/lib/auth/server'
-import { badRequest, conflict, notFound } from '@/lib/http/errors'
+import { badRequest, notFound } from '@/lib/http/errors'
 import {
   assertCourseManage,
+  assertPlanAccess,
   getActiveEntitlement,
   getCourseById,
-  isFreeCourse,
 } from './course-access-service'
 import { getOrderedCourseLessons, getCourseProgress } from './progress-service'
 import { recordAudit } from './audit-service'
@@ -59,21 +59,30 @@ async function createEnrollmentAndEntitlement(input: {
   })
 }
 
-export async function enrollInFreeCourse(ctx: AuthContext, courseId: string) {
+export async function enrollInCourse(ctx: AuthContext, courseId: string) {
   const course = await getCourseById(courseId)
   if (!course || course.status !== 'published') throw notFound('Course not found')
   if (course.isCapstone) {
     throw badRequest('Enroll in the parent course; the capstone is unlocked through it')
   }
-  if (!isFreeCourse(course)) {
-    throw conflict(
-      'PAYMENT_REQUIRED',
-      'This is a paid course. Contact the institute to request enrollment.'
-    )
-  }
 
-  const existing = await getActiveEntitlement(ctx.profile.id, courseId)
-  if (!existing) {
+  // Access comes from an active plan or an existing grant; there is no
+  // per-course purchase. An entitlement alone is not an enrollment, so the
+  // enrollment row is always ensured below.
+  await assertPlanAccess(ctx.profile.id, course)
+
+  const [existingEnrollment] = await db
+    .select({ id: courseEnrollments.id })
+    .from(courseEnrollments)
+    .where(
+      and(
+        eq(courseEnrollments.studentId, ctx.profile.id),
+        eq(courseEnrollments.courseId, courseId)
+      )
+    )
+    .limit(1)
+
+  if (!existingEnrollment) {
     await createEnrollmentAndEntitlement({
       studentId: ctx.profile.id,
       studentFirstName: ctx.profile.first_name ?? null,
@@ -87,7 +96,7 @@ export async function enrollInFreeCourse(ctx: AuthContext, courseId: string) {
       resourceType: 'course',
       resourceId: course.id,
       companyId: course.companyId,
-      metadata: { source: 'self', price: course.price },
+      metadata: { source: 'self' },
     })
   }
 
@@ -157,14 +166,12 @@ export async function listPublishedCourses(input?: {
   search?: string
   level?: string
   topic?: string
-  price?: string
   limit?: number
 }) {
   const limit = Math.min(Math.max(input?.limit ?? 60, 1), 100)
   const search = input?.search?.trim().toLowerCase()
   const level = input?.level?.trim()
   const topic = input?.topic?.trim().toLowerCase()
-  const price = input?.price?.trim()
 
   const rows = await db
     .select({
@@ -197,8 +204,6 @@ export async function listPublishedCourses(input?: {
       if (topic && !(course.tags || []).some((tag) => tag.toLowerCase().includes(topic))) {
         return false
       }
-      if (price === 'free' && course.price !== 0) return false
-      if (price === 'paid' && course.price === 0) return false
       if (!search) return true
       return `${course.title} ${course.subtitle ?? ''} ${course.description ?? ''} ${(course.tags || []).join(' ')}`
         .toLowerCase()

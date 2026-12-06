@@ -1,5 +1,6 @@
 // lib/certificates/generatePdf.ts
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib'
+import QRCode from 'qrcode'
 import fs from 'fs'
 import path from 'path'
 
@@ -7,7 +8,64 @@ interface CertificateData {
   studentName: string
   courseName: string
   issueDate: string
-  certificateId: string
+  serial: string
+  verificationUrl: string
+}
+
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
+
+export function formatCertificateDate(value: Date | string): string {
+  const date = typeof value === 'string' ? new Date(value) : value
+  if (Number.isNaN(date.getTime())) return String(value)
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`
+}
+
+/**
+ * Draws a QR code module-by-module (pdf-lib has no native QR support).
+ * Returns the drawn size so callers can lay out labels around it.
+ */
+function drawQrCode(
+  page: ReturnType<PDFDocument['addPage']>,
+  text: string,
+  { x, y, size }: { x: number; y: number; size: number }
+) {
+  const qr = QRCode.create(text, { errorCorrectionLevel: 'M' })
+  const count = qr.modules.size
+  const cell = size / count
+
+  page.drawRectangle({
+    x: x - 6,
+    y: y - 6,
+    width: size + 12,
+    height: size + 12,
+    color: rgb(1, 1, 1),
+  })
+
+  for (let row = 0; row < count; row += 1) {
+    for (let col = 0; col < count; col += 1) {
+      if (!qr.modules.get(row, col)) continue
+      page.drawRectangle({
+        x: x + col * cell,
+        y: y + size - (row + 1) * cell,
+        width: cell,
+        height: cell,
+        color: rgb(0, 0, 0),
+      })
+    }
+  }
 }
 
 export async function generateCertificatePDF(
@@ -58,11 +116,26 @@ export async function generateCertificatePDF(
 
   page.drawText('COURSE\nCERTIFICATE', {
     x: width - 170,
-    y: height / 2 + 40,
+    y: height - 150,
     size: 16,
     font: boldFont,
     color: rgb(0.3, 0.3, 0.3),
     lineHeight: 20,
+  })
+
+  /* ================= QR / VERIFICATION ================= */
+  const qrSize = 118
+  const qrX = width - 200 + (150 - qrSize) / 2
+  const qrY = 130
+
+  drawQrCode(page, data.verificationUrl, { x: qrX, y: qrY, size: qrSize })
+
+  page.drawText('Scan to verify', {
+    x: qrX + 12,
+    y: qrY - 26,
+    size: 9,
+    font: boldFont,
+    color: rgb(0.3, 0.3, 0.3),
   })
 
   /* ================= MAIN CONTENT ================= */
@@ -123,31 +196,28 @@ export async function generateCertificatePDF(
 
   /* ================= FOOTER ================= */
   page.drawText(`Issued on: ${data.issueDate}`, {
-    x: width - 350,
+    x: 60,
     y: 90,
     size: 11,
     font: regularFont,
     color: rgb(0.4, 0.4, 0.4),
   })
 
-  page.drawText(`Certificate ID: ${data.certificateId}`, {
-    x: width - 350,
-    y: 70,
+  page.drawText(`Certificate serial: ${data.serial}`, {
+    x: 60,
+    y: 72,
     size: 10,
     font: regularFont,
     color: rgb(0.5, 0.5, 0.5),
   })
 
-  page.drawText(
-    'Verify at: https://readnrevise.com/verify',
-    {
-      x: 60,
-      y: 70,
-      size: 10,
-      font: regularFont,
-      color: rgb(0.5, 0.5, 0.5),
-    }
-  )
+  page.drawText(`Verify: ${data.verificationUrl}`, {
+    x: 60,
+    y: 54,
+    size: 8,
+    font: regularFont,
+    color: rgb(0.5, 0.5, 0.5),
+  })
 
   return await pdfDoc.save()
 }

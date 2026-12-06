@@ -2,7 +2,8 @@ import { and, eq, gt, inArray, isNull, or } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { companies, courses, entitlements } from '@/lib/db/schema'
 import type { AuthContext } from '@/lib/auth/server'
-import { forbidden, notFound } from '@/lib/http/errors'
+import { conflict, forbidden, notFound } from '@/lib/http/errors'
+import { hasPlanAccess } from './plan-service'
 
 export type CourseRecord = {
   id: string
@@ -127,9 +128,26 @@ export async function hasCourseEntitlement(
 ): Promise<boolean> {
   if (await getActiveEntitlement(studentId, course.id)) return true
   if (course.isCapstone && course.parentCourseId) {
-    return Boolean(await getActiveEntitlement(studentId, course.parentCourseId))
+    if (await getActiveEntitlement(studentId, course.parentCourseId)) return true
   }
-  return false
+  // All-access plans cover every published course, including capstones.
+  return hasPlanAccess(studentId)
+}
+
+/**
+ * Throws when the student has no active plan and no existing entitlement. This is
+ * the single gate that replaced per-course purchase.
+ */
+export async function assertPlanAccess(
+  studentId: string,
+  course?: Pick<CourseRecord, 'id' | 'isCapstone' | 'parentCourseId'>
+): Promise<void> {
+  if (course && (await hasCourseEntitlement(studentId, course))) return
+  if (await hasPlanAccess(studentId)) return
+  throw conflict(
+    'PLAN_REQUIRED',
+    'Choose a plan to unlock every course and career pathway.'
+  )
 }
 
 export async function assertCourseLearn(

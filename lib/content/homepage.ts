@@ -867,6 +867,7 @@ export const footerContent = {
       title: 'Explore',
       links: [
         { label: 'Courses', href: '/courses' },
+        { label: 'Plans', href: '/plans' },
         { label: 'For students', href: '/for-students' },
         { label: 'For institutions', href: '/for-institution' },
         { label: 'Free resources', href: '/education/free-courses' },

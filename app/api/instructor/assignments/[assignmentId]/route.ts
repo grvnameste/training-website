@@ -26,7 +26,7 @@ export async function GET(
   { params }: { params: Promise<{ assignmentId: string }> }
 ) {
   try {
-    const authResult = await requireRole(['teacher', 'super_admin'])
+    const authResult = await requireRole(['instructor', 'super_admin'])
     if (!authResult.success) return authResult.response
     const { assignmentId } = await params
     const data = await getAssignmentForManagement(
@@ -45,7 +45,7 @@ export async function PATCH(
 ) {
   try {
     assertSameOrigin(req)
-    const authResult = await requireRole(['teacher', 'super_admin'])
+    const authResult = await requireRole(['instructor', 'super_admin'])
     if (!authResult.success) return authResult.response
 
     const { assignmentId } = await params
@@ -69,7 +69,7 @@ export async function DELETE(
 ) {
   try {
     assertSameOrigin(req)
-    const authResult = await requireRole(['teacher', 'super_admin'])
+    const authResult = await requireRole(['instructor', 'super_admin'])
     if (!authResult.success) return authResult.response
     const { assignmentId } = await params
     await deleteAssignment(authResult.context, assignmentId)

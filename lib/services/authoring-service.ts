@@ -41,7 +41,6 @@ export async function createCourse(
     title: string
     subtitle?: string | null
     description?: string | null
-    price?: number
     level?: 'beginner' | 'intermediate' | 'advanced'
   }
 ) {
@@ -56,7 +55,6 @@ export async function createCourse(
       title: input.title,
       subtitle: input.subtitle ?? null,
       description: input.description ?? null,
-      price: String(input.price ?? 0),
       level: input.level ?? 'beginner',
       status: 'draft',
       isCapstone: false,

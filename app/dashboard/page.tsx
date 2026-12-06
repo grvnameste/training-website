@@ -20,8 +20,8 @@ export default function DashboardRedirect() {
 
     console.log("Role:", role)
 
-    if (role === 'super_admin' || role === 'teacher') {
-      router.replace('/teacher/dashboard')
+    if (role === 'super_admin' || role === 'instructor') {
+      router.replace('/instructor/dashboard')
     } else {
       router.replace('/student/dashboard')
     }

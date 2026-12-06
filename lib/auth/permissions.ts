@@ -14,7 +14,6 @@ export type Permission =
 
 const MEMBERSHIP_PERMISSIONS: Record<MembershipRole, Permission[]> = {
   student: ['catalog.read', 'course.learn'],
-  mentor: ['catalog.read', 'capstone.review', 'student.view'],
   instructor: ['catalog.read', 'course.manage', 'course.publish', 'capstone.review', 'certificate.issue', 'student.view'],
   org_admin: [
     'catalog.read',
@@ -49,7 +48,7 @@ export function permissionsFor(
   if (role === 'super_admin') return ALL_PERMISSIONS
 
   const granted = new Set<Permission>()
-  const legacyRole: MembershipRole = role === 'teacher' ? 'instructor' : 'student'
+  const legacyRole: MembershipRole = role === 'instructor' ? 'instructor' : 'student'
   for (const permission of MEMBERSHIP_PERMISSIONS[legacyRole]) {
     granted.add(permission)
   }
