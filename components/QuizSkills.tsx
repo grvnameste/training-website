@@ -68,7 +68,7 @@ export default function QuizSkills({ skills }: { skills: string[] }) {
       : filtered;
 
     // sort
-    const sorted = [...searched].sort((a, b) => {
+    const sorted = searched.toSorted((a, b) => {
       if (sortBy === "relevance") return (b.estimatedPassPct ?? 0) - (a.estimatedPassPct ?? 0);
       if (sortBy === "newest") return b.id.localeCompare(a.id);
       if (sortBy === "duration") return (a.durationMinutes ?? 0) - (b.durationMinutes ?? 0);

@@ -309,7 +309,7 @@ export default function LessonContentEditorPage() {
   }
 
   const sortedBlocks = useMemo(
-    () => [...blocks].sort((a, b) => a.position - b.position),
+    () => blocks.toSorted((a, b) => a.position - b.position),
     [blocks]
   )
 

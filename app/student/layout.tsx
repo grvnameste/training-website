@@ -15,10 +15,7 @@ import {
   Mic,
   BarChart3,
   ChevronRight,
-<<<<<<< HEAD
-=======
   Compass,
->>>>>>> 18dac10acb9c080abb3a97bedf8904e43cb6c81e
   Activity,
   FileText,
   Menu,
@@ -34,18 +31,11 @@ import { cn } from '@/lib/utils'
 
 const NAV_ITEMS = [
   { href: '/student/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-<<<<<<< HEAD
-  { href: '/student/my-courses', icon: Library, label: 'My Courses' },
-  { href: '/student/assignments', icon: ClipboardList, label: 'Assignments' },
-  { href: '/student/projects', icon: FolderKanban, label: 'Projects' },
-  { href: '/student/courses', icon: GraduationCap, label: 'Courses' },
-=======
   { href: '/student/career-paths', icon: Compass, label: 'Career Paths' },
   { href: '/student/plan', icon: CreditCard, label: 'My Plan' },
   { href: '/student/my-courses', icon: Library, label: 'My Courses' },
   { href: '/student/assignments', icon: ClipboardList, label: 'Assignments' },
   { href: '/student/projects', icon: FolderKanban, label: 'Projects' },
->>>>>>> 18dac10acb9c080abb3a97bedf8904e43cb6c81e
   { href: '/student/skills', icon: BookOpen, label: 'Skills' },
   { href: '/student/activity', icon: Activity, label: 'Activity' },
   { href: '/student/result', icon: BarChart3, label: 'Result' },
@@ -321,7 +311,9 @@ export default function StudentLayout({
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter' && searchMatches[0]) {
+                        if (e.key === 'Enter') {
+                          if (e.nativeEvent.isComposing || e.keyCode === 229) return
+                          if (!searchMatches[0]) return
                           setQuery('')
                           router.push(searchMatches[0].href)
                         }
