@@ -5,6 +5,7 @@ const PUBLIC_ROUTE_PREFIXES = [
   '/login',
   '/register',
   '/courses',
+  '/plans',
   '/about',
   '/contact',
   '/education',
@@ -30,8 +31,8 @@ const PUBLIC_ROUTE_PREFIXES = [
 ]
 
 const TEACHER_ROUTE_PREFIXES = [
-  '/teacher',
-  '/api/teacher',
+  '/instructor',
+  '/api/instructor',
   '/api/capstone/approve',
 ]
 
@@ -72,7 +73,7 @@ export async function proxy(req: NextRequest) {
   if (
     matchesRoutePrefix(pathname, TEACHER_ROUTE_PREFIXES) &&
     session.role !== 'super_admin' &&
-    session.role !== 'teacher'
+    session.role !== 'instructor'
   ) {
     if (pathname.startsWith('/api/')) {
       return NextResponse.json(

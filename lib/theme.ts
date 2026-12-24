@@ -6,7 +6,7 @@ export type MarketingTheme = 'light' | 'dark'
 export function isWorkspacePath(pathname: string) {
   return (
     pathname.startsWith('/student') ||
-    pathname.startsWith('/teacher') ||
+    pathname.startsWith('/instructor') ||
     pathname.startsWith('/dashboard')
   )
 }

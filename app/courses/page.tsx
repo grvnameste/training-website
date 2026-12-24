@@ -10,7 +10,6 @@ type Course = {
   title: string
   subtitle: string | null
   description: string | null
-  price: number
   thumbnailUrl: string | null
   level: string
   estimatedMinutes: number | null
@@ -165,8 +164,8 @@ export default function CoursesPage() {
                       {course.subtitle || course.description}
                     </p>
                     <div className="mt-auto flex items-center justify-between pt-3">
-                      <span className="font-semibold text-slate-900">
-                        {course.price === 0 ? 'Free' : `₹${course.price}`}
+                      <span className="text-xs font-semibold uppercase tracking-widest text-teal-700">
+                        Included in every plan
                       </span>
                       <span className="text-xs font-semibold text-blue-600">View course →</span>
                     </div>

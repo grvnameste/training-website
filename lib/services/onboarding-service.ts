@@ -80,7 +80,6 @@ export async function getRecommendations(ctx: AuthContext, limit = 6) {
           subtitle: courses.subtitle,
           description: courses.description,
           thumbnailUrl: courses.thumbnailUrl,
-          price: courses.price,
           level: courses.level,
           estimatedMinutes: courses.estimatedMinutes,
           tags: courses.tags,
@@ -118,6 +117,7 @@ export async function getRecommendations(ctx: AuthContext, limit = 6) {
 
       let score = 0
       const reasons: string[] = []
+      const createdAt = course.createdAt
 
       const matchedTopics = preferredTopics.filter((topic) => haystack.includes(topic))
       if (matchedTopics.length > 0) {
@@ -136,16 +136,14 @@ export async function getRecommendations(ctx: AuthContext, limit = 6) {
         reasons.push(`Fits your ${preferredLevel} level`)
       }
 
-      if (Number(course.price ?? 0) === 0) score += 0.5
-
-      return { ...course, price: Number(course.price ?? 0), score, reasons }
+      return { score, reasons, createdAt }
     })
     .sort((a, b) => b.score - a.score || b.createdAt.getTime() - a.createdAt.getTime())
     .slice(0, limit)
 
   return {
     preferences,
-    recommendations: scored.map(({ score, reasons, createdAt, ...course }) => ({
+    recommendations: scored.map(({ score, reasons, ...course }) => ({
       ...course,
       reason: reasons[0] ?? 'Recommended next step',
     })),

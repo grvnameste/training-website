@@ -1,7 +1,7 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, count, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { lessons, profiles, sections } from '@/lib/db/schema'
+import { courseEnrollments, lessons, profiles, sections } from '@/lib/db/schema'
 import { toErrorResponse } from '@/lib/http/errors'
 import { getCatalogCourse } from '@/lib/services/enrollment-service'
 
@@ -53,9 +53,15 @@ export async function GET(
       }
     }
 
+    const [enrollmentCount] = await db
+      .select({ value: count() })
+      .from(courseEnrollments)
+      .where(eq(courseEnrollments.courseId, courseId))
+
     return NextResponse.json({
       course: {
         ...course,
+        enrolledCount: Number(enrollmentCount?.value ?? 0),
         sections: sectionRows.map((section) => ({
           ...section,
           lessons: lessonRows.filter((lesson) => lesson.sectionId === section.id),

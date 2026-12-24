@@ -5,7 +5,7 @@ import { listProjectReviewQueue } from '@/lib/services/project-service'
 
 export async function GET() {
   try {
-    const authResult = await requireRole(['teacher', 'super_admin'])
+    const authResult = await requireRole(['instructor', 'super_admin'])
     if (!authResult.success) return authResult.response
     const submissions = await listProjectReviewQueue(authResult.context)
     return NextResponse.json({ submissions })

@@ -5,7 +5,7 @@ import { listReviewQueue } from '@/lib/services/assignment-service'
 
 export async function GET(req: Request) {
   try {
-    const authResult = await requireRole(['teacher', 'super_admin'])
+    const authResult = await requireRole(['instructor', 'super_admin'])
     if (!authResult.success) return authResult.response
 
     const courseId = new URL(req.url).searchParams.get('courseId') ?? undefined

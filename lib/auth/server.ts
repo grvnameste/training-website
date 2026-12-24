@@ -167,7 +167,7 @@ function matchesAllowedRole(context: AuthContext, allowedRoles: string[]): boole
   if (allowedRoles.includes(context.role)) return true
 
   const membershipRoles = new Set(context.companies.map((company) => company.role))
-  if (allowedRoles.includes('teacher')) {
+  if (allowedRoles.includes('instructor')) {
     if (membershipRoles.has('instructor') || membershipRoles.has('org_admin')) return true
   }
   if (allowedRoles.includes('super_admin') && membershipRoles.has('org_admin')) {

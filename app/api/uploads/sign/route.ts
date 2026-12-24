@@ -156,7 +156,7 @@ export async function POST(req: Request) {
       })
     }
 
-    const instructorResult = await requireRole(['teacher', 'super_admin'])
+    const instructorResult = await requireRole(['instructor', 'super_admin'])
     if (!instructorResult.success) return instructorResult.response
 
     const course = await assertCourseManage(instructorResult.context, courseId)

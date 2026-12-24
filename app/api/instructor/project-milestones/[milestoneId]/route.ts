@@ -23,7 +23,7 @@ export async function PATCH(
 ) {
   try {
     assertSameOrigin(req)
-    const authResult = await requireRole(['teacher', 'super_admin'])
+    const authResult = await requireRole(['instructor', 'super_admin'])
     if (!authResult.success) return authResult.response
     const { milestoneId } = await params
     const parsed = schema.safeParse(await parseJson(req))
@@ -45,7 +45,7 @@ export async function DELETE(
 ) {
   try {
     assertSameOrigin(req)
-    const authResult = await requireRole(['teacher', 'super_admin'])
+    const authResult = await requireRole(['instructor', 'super_admin'])
     if (!authResult.success) return authResult.response
     const { milestoneId } = await params
     await deleteMilestone(authResult.context, milestoneId)

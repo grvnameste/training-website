@@ -18,7 +18,7 @@ if (password.length < 8) {
 
 const ACCOUNTS = [
   { username: 'test_student', name: 'Test Student', role: 'student', membershipRole: 'student' },
-  { username: 'test_teacher', name: 'Test Teacher', role: 'teacher', membershipRole: 'instructor' },
+  { username: 'test_teacher', name: 'Test Teacher', role: 'instructor', membershipRole: 'instructor' },
   { username: 'test_admin', name: 'Test Admin', role: 'super_admin', membershipRole: 'org_admin' },
 ]
 

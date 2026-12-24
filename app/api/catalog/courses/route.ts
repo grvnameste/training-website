@@ -9,7 +9,6 @@ export async function GET(req: Request) {
       search: searchParams.get('q') ?? undefined,
       level: searchParams.get('level') ?? undefined,
       topic: searchParams.get('topic') ?? undefined,
-      price: searchParams.get('price') ?? undefined,
       limit: Number(searchParams.get('limit') ?? 60),
     })
     return NextResponse.json({ courses, total: courses.length })

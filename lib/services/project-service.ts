@@ -661,7 +661,7 @@ export async function submitMilestone(
       body: `${ctx.profile.name} submitted "${
         templateMilestone?.title ?? 'a milestone'
       }" for review.`,
-      linkUrl: '/teacher/project-reviews',
+      linkUrl: '/instructor/project-reviews',
       dedupeKey: `project-milestone-submission:${submission.id}`,
       metadata: {
         instanceId: instance.id,

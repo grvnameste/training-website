@@ -4,7 +4,7 @@ export function canAccessInstructorPortal(
   role: UserRole,
   companies: CompanySummary[] = []
 ): boolean {
-  if (role === 'super_admin' || role === 'teacher') return true
+  if (role === 'super_admin' || role === 'instructor') return true
   return companies.some(
     (company) => company.role === 'instructor' || company.role === 'org_admin'
   )

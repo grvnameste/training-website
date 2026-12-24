@@ -14,7 +14,6 @@ type Recommendation = {
   title: string
   subtitle: string | null
   thumbnailUrl: string | null
-  price: number
   level: string
   tags: string[]
   reason: string
@@ -239,7 +238,6 @@ export default function StudentOnboardingPage() {
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 capitalize">
                       {course.level}
                     </span>
-                    <span>{course.price === 0 ? 'Free' : `₹${course.price}`}</span>
                   </div>
                   <h3 className="text-lg font-semibold text-slate-900">{course.title}</h3>
                   <p className="text-sm text-slate-500">{course.subtitle || course.reason}</p>

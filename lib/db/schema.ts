@@ -560,6 +560,112 @@ export const studentPreferences = pgTable('student_preferences', {
   ...timestamps,
 })
 
+export const careerPaths = pgTable(
+  'career_paths',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    slug: text('slug').notNull().unique(),
+    title: text('title').notNull(),
+    subtitle: text('subtitle'),
+    summary: text('summary'),
+    description: text('description'),
+    icon: text('icon').notNull().default('monitor-cog'),
+    accent: text('accent').notNull().default('teal'),
+    level: text('level').notNull().default('beginner'),
+    estimatedMinutes: integer('estimated_minutes'),
+    sortOrder: integer('sort_order').notNull().default(0),
+    status: text('status').notNull().default('published'),
+    ...timestamps,
+  },
+  (table) => [index('career_paths_status_sort_idx').on(table.status, table.sortOrder)]
+)
+
+export const careerPathCourses = pgTable(
+  'career_path_courses',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    pathId: uuid('path_id')
+      .notNull()
+      .references(() => careerPaths.id, { onDelete: 'cascade' }),
+    courseId: uuid('course_id')
+      .notNull()
+      .references(() => courses.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique('career_path_courses_path_course_key').on(table.pathId, table.courseId),
+    unique('career_path_courses_path_position_key').on(table.pathId, table.position),
+    index('career_path_courses_path_idx').on(table.pathId),
+  ]
+)
+
+export const studentCareerPaths = pgTable(
+  'student_career_paths',
+  {
+    studentId: uuid('student_id')
+      .primaryKey()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    pathId: uuid('path_id')
+      .notNull()
+      .references(() => careerPaths.id, { onDelete: 'restrict' }),
+    selectedAt: timestamp('selected_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [index('student_career_paths_path_idx').on(table.pathId)]
+)
+
+export const plans = pgTable(
+  'plans',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    tagline: text('tagline'),
+    description: text('description'),
+    price: numeric('price').notNull().default('0'),
+    currency: text('currency').notNull().default('INR'),
+    interval: text('interval').notNull().default('month'),
+    features: jsonb('features').$type<string[]>().notNull().default([]),
+    allCourses: boolean('all_courses').notNull().default(true),
+    sortOrder: integer('sort_order').notNull().default(0),
+    status: text('status').notNull().default('published'),
+    isFeatured: boolean('is_featured').notNull().default(false),
+    ...timestamps,
+  },
+  (table) => [index('plans_status_sort_idx').on(table.status, table.sortOrder)]
+)
+
+export const studentPlans = pgTable(
+  'student_plans',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    studentId: uuid('student_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    planId: uuid('plan_id')
+      .notNull()
+      .references(() => plans.id, { onDelete: 'restrict' }),
+    status: text('status').notNull().default('active'),
+    source: text('source').notNull().default('self'),
+    grantedBy: uuid('granted_by').references(() => users.id, { onDelete: 'set null' }),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }).notNull(),
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    index('student_plans_student_idx').on(table.studentId),
+    index('student_plans_plan_idx').on(table.planId),
+    uniqueIndex('student_plans_active_student_key')
+      .on(table.studentId)
+      .where(sql`${table.status} = 'active'`),
+  ]
+)
+
 export const assignments = pgTable(
   'assignments',
   {
@@ -1012,4 +1118,19 @@ export const sectionsRelations = relations(sections, ({ one, many }) => ({
 export const lessonsRelations = relations(lessons, ({ one, many }) => ({
   section: one(sections, { fields: [lessons.sectionId], references: [sections.id] }),
   blocks: many(lessonBlocks),
+}))
+
+export const careerPathsRelations = relations(careerPaths, ({ many }) => ({
+  courses: many(careerPathCourses),
+  selections: many(studentCareerPaths),
+}))
+
+export const careerPathCoursesRelations = relations(careerPathCourses, ({ one }) => ({
+  path: one(careerPaths, { fields: [careerPathCourses.pathId], references: [careerPaths.id] }),
+  course: one(courses, { fields: [careerPathCourses.courseId], references: [courses.id] }),
+}))
+
+export const studentCareerPathsRelations = relations(studentCareerPaths, ({ one }) => ({
+  path: one(careerPaths, { fields: [studentCareerPaths.pathId], references: [careerPaths.id] }),
+  student: one(profiles, { fields: [studentCareerPaths.studentId], references: [profiles.id] }),
 }))
