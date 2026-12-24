@@ -367,7 +367,10 @@ export const certificates = pgTable(
     courseId: uuid('course_id').notNull(),
     studentName: text('student_name').notNull(),
     courseName: text('course_name').notNull(),
+    serial: text('serial').notNull().unique(),
+    verificationToken: text('verification_token').notNull().unique(),
     issuedAt: timestamp('issued_at', { withTimezone: false }).notNull().defaultNow(),
+    revokedAt: timestamp('revoked_at', { withTimezone: false }),
   },
   (table) => [unique('certificates_student_course_key').on(table.studentId, table.courseId)]
 )
@@ -882,6 +885,104 @@ export const auditLogs = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index('audit_logs_resource_idx').on(table.resourceType, table.resourceId)]
+)
+
+export const skills = pgTable('skills', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull(),
+  slug: text('slug').notNull().unique(),
+  category: text('category'),
+  aliases: jsonb('aliases').$type<string[]>().notNull().default([]),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const userSkills = pgTable(
+  'user_skills',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    skillId: uuid('skill_id')
+      .notNull()
+      .references(() => skills.id, { onDelete: 'cascade' }),
+    selfRating: integer('self_rating').notNull().default(50),
+    level: text('level').notNull().default('beginner'),
+    verifiedRating: integer('verified_rating'),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    status: text('status').notNull().default('not_attempted'),
+    attemptsUsed: integer('attempts_used').notNull().default(0),
+    ...timestamps,
+  },
+  (table) => [
+    unique('user_skills_profile_skill_key').on(table.profileId, table.skillId),
+    index('user_skills_profile_idx').on(table.profileId),
+  ]
+)
+
+export const questions = pgTable(
+  'questions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    skillId: uuid('skill_id')
+      .notNull()
+      .references(() => skills.id, { onDelete: 'cascade' }),
+    prompt: text('prompt').notNull(),
+    options: jsonb('options').$type<string[]>().notNull(),
+    correctIndex: integer('correct_index').notNull(),
+    explanation: text('explanation'),
+    topic: text('topic'),
+    difficulty: text('difficulty').notNull().default('medium'),
+    active: boolean('active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('questions_skill_idx').on(table.skillId)]
+)
+
+export const assessments = pgTable(
+  'assessments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    skillId: uuid('skill_id')
+      .notNull()
+      .references(() => skills.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    passScore: integer('pass_score').notNull().default(70),
+    timeLimitMinutes: integer('time_limit_minutes'),
+    questionCount: integer('question_count').notNull().default(10),
+    active: boolean('active').notNull().default(true),
+    ...timestamps,
+  },
+  (table) => [unique('assessments_skill_key').on(table.skillId)]
+)
+
+export const assessmentAttempts = pgTable(
+  'assessment_attempts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    assessmentId: uuid('assessment_id')
+      .notNull()
+      .references(() => assessments.id, { onDelete: 'cascade' }),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    attemptNo: integer('attempt_no').notNull(),
+    answers: jsonb('answers').$type<Record<string, number>>(),
+    score: integer('score').notNull().default(0),
+    totalQuestions: integer('total_questions').notNull().default(0),
+    percentage: integer('percentage').notNull().default(0),
+    passed: boolean('passed').notNull().default(false),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+  },
+  (table) => [
+    unique('assessment_attempts_assessment_profile_attempt_key').on(
+      table.assessmentId,
+      table.profileId,
+      table.attemptNo
+    ),
+    index('assessment_attempts_profile_idx').on(table.profileId),
+  ]
 )
 
 export const usersRelations = relations(users, ({ one, many }) => ({

@@ -19,6 +19,8 @@ const PUBLIC_ROUTE_PREFIXES = [
   '/api/contact',
   '/api/video',
   '/api/catalog',
+  '/verify',
+  '/api/verify',
   '/api/auth/login',
   '/api/auth/register',
   '/api/auth/logout',

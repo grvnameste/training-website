@@ -24,7 +24,6 @@ export interface AuthProfile {
   avatar?: string
   about?: string
   projects?: any[]
-  skills?: any[]
   resume_data?: any
 }
 
@@ -61,7 +60,6 @@ function toAuthProfile(user: CredentialUser, profile: ProfileRow): AuthProfile {
     avatar: profile.avatarUrl ?? profile.avatar ?? undefined,
     about: profile.about ?? undefined,
     projects: Array.isArray(profile.projects) ? profile.projects : undefined,
-    skills: Array.isArray(profile.skills) ? profile.skills : undefined,
     resume_data: profile.resumeData ?? undefined,
   }
 }

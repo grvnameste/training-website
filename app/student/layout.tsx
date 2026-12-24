@@ -1,5 +1,5 @@
 'use client'
-import React, { useEffect, useState, useRef } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useAuth, useUser } from '@/hooks/useUser'
 import { canAccessInstructorPortal } from '@/lib/auth/roles'
@@ -13,17 +13,33 @@ import {
   GraduationCap,
   Mic,
   BarChart3,
-  ChevronDown,
+  ChevronRight,
   Activity,
   FileText,
   Menu,
-  ChevronLeft,
+  PanelLeft,
   User,
   Library,
   ClipboardList,
   FolderKanban,
   X,
+  Search,
 } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+const NAV_ITEMS = [
+  { href: '/student/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+  { href: '/student/my-courses', icon: Library, label: 'My Courses' },
+  { href: '/student/assignments', icon: ClipboardList, label: 'Assignments' },
+  { href: '/student/projects', icon: FolderKanban, label: 'Projects' },
+  { href: '/student/courses', icon: GraduationCap, label: 'Courses' },
+  { href: '/student/skills', icon: BookOpen, label: 'Skills' },
+  { href: '/student/activity', icon: Activity, label: 'Activity' },
+  { href: '/student/result', icon: BarChart3, label: 'Result' },
+  { href: '/student/interview', icon: Mic, label: 'Interview' },
+  { href: '/student/resume', icon: FileText, label: 'Resume' },
+  { href: '/student/profile', icon: User, label: 'Profile' },
+]
 
 export default function StudentLayout({
   children,
@@ -33,10 +49,13 @@ export default function StudentLayout({
   const router = useRouter()
   const pathname = usePathname()
 
-  const [open, setOpen] = useState(false)
-  const [sidebarOpen, setSidebarOpen] = useState(true)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const dropdownRef = useRef<HTMLDivElement>(null)
+  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [query, setQuery] = useState('')
+
+  const userMenuRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
 
   const { user, isLoaded } = useUser()
   const { signOut } = useAuth()
@@ -54,16 +73,29 @@ export default function StudentLayout({
 
   useEffect(() => {
     setMobileMenuOpen(false)
+    setUserMenuOpen(false)
+    setQuery('')
   }, [pathname])
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setOpen(false)
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false)
       }
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
+  }, [])
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        searchRef.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
   }, [])
 
   const handleLogout = async () => {
@@ -71,200 +103,269 @@ export default function StudentLayout({
     router.replace('/login')
   }
 
+  const sectionLabel = useMemo(() => {
+    const match = NAV_ITEMS.filter(
+      (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
+    ).sort((a, b) => b.href.length - a.href.length)[0]
+    return match?.label ?? 'Dashboard'
+  }, [pathname])
+
+  const trimmedQuery = query.trim().toLowerCase()
+  const searchMatches = trimmedQuery
+    ? NAV_ITEMS.filter((item) =>
+        item.label.toLowerCase().includes(trimmedQuery)
+      )
+    : []
+
   if (!isLoaded || !user) return null
 
-  const navItems = [
-    { href: '/student/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-    { href: '/student/my-courses', icon: Library, label: 'My Courses' },
-    { href: '/student/assignments', icon: ClipboardList, label: 'Assignments' },
-    { href: '/student/projects', icon: FolderKanban, label: 'Projects' },
-    { href: '/student/courses', icon: GraduationCap, label: 'Courses' },
-    { href: '/student/skills', icon: BookOpen, label: 'Skills' },
-    { href: '/student/activity', icon: Activity, label: 'Activity' },
-    { href: '/student/result', icon: BarChart3, label: 'Result' },
-    { href: '/student/interview', icon: Mic, label: 'Interview' },
-    { href: '/student/resume', icon: FileText, label: 'Resume' },
-    { href: '/student/profile', icon: User, label: 'Profile' },
-  ]
+  const showLabel = sidebarOpen || mobileMenuOpen
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans">
-      {/* HEADER */}
-      <header className="sticky top-0 z-[60] h-[70px] bg-white/80 backdrop-blur-md border-b border-slate-200/60">
-        <nav className="flex h-full items-center justify-between px-4 md:px-8">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-label="Toggle navigation menu"
-              className="md:hidden p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-            >
-              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
-            </button>
+    <div className="min-h-screen bg-white font-sans text-slate-900">
+      {/* MOBILE BACKDROP */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-slate-900/30 md:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
 
+      <div className="flex">
+        {/* SIDEBAR */}
+        <aside
+          className={cn(
+            'fixed inset-y-0 left-0 z-40 flex w-[268px] flex-col border-r border-slate-200/70 bg-white transition-all duration-200 ease-in-out',
+            mobileMenuOpen ? 'translate-x-0' : '-translate-x-full',
+            'md:sticky md:top-0 md:h-screen md:translate-x-0',
+            sidebarOpen ? 'md:w-[264px]' : 'md:w-[84px]'
+          )}
+        >
+          <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-4">
             <Link
               href="/student/dashboard"
-              className="flex items-center hover:opacity-80 transition"
+              className="flex items-center overflow-hidden transition hover:opacity-80"
+              aria-label="ReadNRevise dashboard"
             >
-              <Image
-                src="/assets/Readnrevise_logo.png"
-                alt="ReadNRevise Logo"
-                width={140}
-                height={35}
-                priority
-              />
+              {showLabel ? (
+                <Image
+                  src="/assets/Readnrevise_logo.png"
+                  alt="ReadNRevise Logo"
+                  width={140}
+                  height={35}
+                  priority
+                  className="h-7 w-auto"
+                />
+              ) : (
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-sm font-bold text-white">
+                  R
+                </span>
+              )}
             </Link>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Close navigation menu"
+              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-50 hover:text-slate-700 md:hidden"
+            >
+              <X size={18} />
+            </button>
           </div>
 
-          <div className="flex items-center gap-3">
-            <NotificationBell />
-            <div className="relative" ref={dropdownRef}>
+          <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon
+              const active =
+                pathname === item.href || pathname.startsWith(`${item.href}/`)
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  title={item.label}
+                  className={cn(
+                    'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] transition-colors',
+                    active
+                      ? 'bg-slate-100 font-semibold text-slate-900'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+                    showLabel ? 'justify-start' : 'justify-center'
+                  )}
+                >
+                  <Icon size={19} strokeWidth={1.8} className="shrink-0" />
+                  {showLabel && <span className="truncate">{item.label}</span>}
+                </Link>
+              )
+            })}
+          </nav>
+
+          {/* USER CARD */}
+          <div className="relative border-t border-slate-100 p-3" ref={userMenuRef}>
+            {userMenuOpen && (
+              <div className="absolute bottom-full left-3 right-3 mb-1 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                <Link
+                  href="/student/profile"
+                  onClick={() => setUserMenuOpen(false)}
+                  className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50"
+                >
+                  <User size={15} /> My profile
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-sm text-red-600 transition hover:bg-red-50"
+                >
+                  <LogOut size={15} /> Sign out
+                </button>
+              </div>
+            )}
+
             <button
-              onClick={() => setOpen((prev) => !prev)}
-              className="group flex items-center gap-3 rounded-xl border border-slate-200 p-1.5 pr-3 bg-white hover:border-blue-400 hover:shadow-sm transition-all duration-200"
+              type="button"
+              onClick={() => setUserMenuOpen((prev) => !prev)}
+              aria-label="Account menu"
+              className={cn(
+                'flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-slate-50',
+                showLabel ? 'justify-start' : 'justify-center'
+              )}
             >
               {user?.avatarUrl ? (
                 <img
                   src={user.avatarUrl}
                   alt={user?.name || 'Student avatar'}
                   referrerPolicy="no-referrer"
-                  className="w-8 h-8 rounded-lg object-cover border border-slate-200"
+                  className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 object-cover"
                 />
               ) : (
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center text-xs font-bold shadow-md shadow-blue-200">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-600">
                   {user?.email?.charAt(0).toUpperCase()}
-                </div>
+                </span>
               )}
-              <div className="hidden md:block text-left">
-                <p className="text-xs font-bold text-slate-700 leading-none truncate max-w-[100px]">
-                  {user?.name || 'Student'}
-                </p>
-              </div>
-              <ChevronDown
-                className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-              />
+
+              {showLabel && (
+                <>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-xs font-semibold text-slate-800">
+                      {user?.name || 'Student'}
+                    </span>
+                    <span className="block truncate text-[11px] text-slate-400">
+                      {user?.email}
+                    </span>
+                  </span>
+                  <ChevronRight size={15} className="shrink-0 text-slate-400" />
+                </>
+              )}
             </button>
-
-            {/* User Dropdown */}
-            {open && (
-              <div className="absolute right-0 mt-2 w-52 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
-                <div className="px-4 py-2 border-b border-slate-100">
-                  <p className="text-xs font-bold text-slate-800 truncate">
-                    {user?.name || 'Student'}
-                  </p>
-                  <p className="text-[11px] text-slate-400 truncate">
-                    {user?.email}
-                  </p>
-                </div>
-                <Link
-                  href="/student/profile"
-                  onClick={() => setOpen(false)}
-                  className="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition"
-                >
-                  <User size={16} /> My Profile
-                </Link>
-                <div className="border-t border-slate-100 my-1" />
-                <button
-                  onClick={handleLogout}
-                  className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-500 hover:bg-red-50 transition"
-                >
-                  <LogOut size={16} /> Logout
-                </button>
-              </div>
-            )}
-            </div>
-          </div>
-        </nav>
-      </header>
-
-      {/* MOBILE DRAWER BACKDROP */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-slate-900/40 md:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-        />
-      )}
-
-      <div className="flex">
-        {/* SIDEBAR (Desktop persistent + Mobile slide-over) */}
-        <aside
-          className={`fixed md:sticky top-[70px] left-0 h-[calc(100vh-70px)] bg-white border-r border-slate-200/60 transition-all duration-300 ease-in-out z-50 md:z-40
-          ${mobileMenuOpen ? 'translate-x-0 w-[260px]' : '-translate-x-full md:translate-x-0'}
-          ${sidebarOpen ? 'md:w-[260px]' : 'md:w-[80px]'}`}
-        >
-          <div className="flex flex-col h-full py-6 px-4 overflow-y-auto">
-            {/* Desktop Toggle Button */}
-            <div className={`mb-6 hidden md:flex ${sidebarOpen ? 'justify-end' : 'justify-center'}`}>
-              <button
-                onClick={() => setSidebarOpen((prev) => !prev)}
-                aria-label="Toggle sidebar width"
-                className="p-2 rounded-xl bg-slate-50 text-slate-500 hover:bg-blue-50 hover:text-blue-600 transition-colors border border-slate-100"
-              >
-                {sidebarOpen ? <ChevronLeft size={18} /> : <Menu size={18} />}
-              </button>
-            </div>
-
-            {/* Navigation */}
-            <nav className="flex-1 space-y-1.5">
-              {navItems.map((item) => {
-                const Icon = item.icon
-                const active = pathname === item.href || pathname.startsWith(item.href + '/')
-                const showLabel = sidebarOpen || mobileMenuOpen
-
-                return (
-                  <Link key={item.href} href={item.href} title={item.label}>
-                    <div
-                      className={`group flex items-center gap-3 rounded-xl transition-all duration-200 px-3 py-3 relative
-                      ${
-                        active
-                          ? 'bg-blue-50 text-blue-600 font-semibold shadow-sm'
-                          : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
-                      }
-                      ${showLabel ? 'justify-start' : 'justify-center'}`}
-                    >
-                      {active && (
-                        <div className="absolute left-0 w-1 h-6 bg-blue-600 rounded-r-full" />
-                      )}
-
-                      <Icon
-                        className={`w-[22px] h-[22px] transition-transform duration-200 ${active ? 'scale-110' : 'group-hover:scale-110'}`}
-                      />
-
-                      {showLabel && (
-                        <span className="text-[14px] tracking-tight">{item.label}</span>
-                      )}
-
-                      {!showLabel && (
-                        <div className="absolute left-16 bg-slate-900 text-white text-xs px-2 py-1 rounded opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-[100]">
-                          {item.label}
-                        </div>
-                      )}
-                    </div>
-                  </Link>
-                )
-              })}
-            </nav>
-
-            {/* Bottom Section / Logout */}
-            <div className="pt-4 mt-4 border-t border-slate-100">
-              <button
-                onClick={handleLogout}
-                className={`w-full group flex items-center gap-3 rounded-xl px-3 py-3 text-slate-500 hover:bg-red-50 hover:text-red-600 transition-all duration-200
-                ${sidebarOpen || mobileMenuOpen ? 'justify-start' : 'justify-center'}`}
-              >
-                <LogOut className="w-[22px] h-[22px]" />
-                {(sidebarOpen || mobileMenuOpen) && (
-                  <span className="text-[14px] font-medium">Sign Out</span>
-                )}
-              </button>
-            </div>
           </div>
         </aside>
 
-        {/* CONTENT */}
-        <main className="flex-1 min-w-0">
-          <div className="max-w-[1400px] mx-auto p-6 md:p-10">{children}</div>
-        </main>
+        {/* MAIN */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-20 border-b border-slate-100 bg-white/85 backdrop-blur">
+            <div className="flex h-16 items-center justify-between gap-3 px-4 md:px-8">
+              <div className="flex min-w-0 items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(true)}
+                  aria-label="Open navigation menu"
+                  className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 md:hidden"
+                >
+                  <Menu size={20} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen((prev) => !prev)}
+                  aria-label="Toggle sidebar"
+                  className="hidden rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-50 hover:text-slate-700 md:block"
+                >
+                  <PanelLeft size={19} strokeWidth={1.8} />
+                </button>
+
+                <nav
+                  aria-label="Breadcrumb"
+                  className="flex min-w-0 items-center gap-1.5 text-sm"
+                >
+                  <Link
+                    href="/"
+                    className="text-slate-500 transition hover:text-slate-900"
+                  >
+                    Home
+                  </Link>
+                  <ChevronRight size={14} className="text-slate-300" />
+                  <span className="truncate font-medium text-slate-900">
+                    {sectionLabel}
+                  </span>
+                </nav>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div className="relative hidden sm:block">
+                  <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 transition focus-within:border-slate-300 focus-within:bg-white">
+                    <Search size={16} className="shrink-0 text-slate-400" />
+                    <input
+                      ref={searchRef}
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && searchMatches[0]) {
+                          setQuery('')
+                          router.push(searchMatches[0].href)
+                        }
+                        if (e.key === 'Escape') {
+                          setQuery('')
+                          e.currentTarget.blur()
+                        }
+                      }}
+                      placeholder="Search"
+                      aria-label="Search pages"
+                      className="w-32 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400 lg:w-44"
+                    />
+                    <kbd className="hidden rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-400 lg:inline-block">
+                      Ctrl
+                    </kbd>
+                    <kbd className="hidden rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-400 lg:inline-block">
+                      K
+                    </kbd>
+                  </div>
+
+                  {trimmedQuery.length > 0 && (
+                    <div className="absolute right-0 top-full z-30 mt-2 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+                      {searchMatches.length === 0 ? (
+                        <p className="px-3 py-2 text-xs text-slate-400">
+                          No pages found
+                        </p>
+                      ) : (
+                        searchMatches.map((item) => {
+                          const Icon = item.icon
+                          return (
+                            <Link
+                              key={item.href}
+                              href={item.href}
+                              onClick={() => setQuery('')}
+                              className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50"
+                            >
+                              <Icon size={16} className="text-slate-400" />
+                              {item.label}
+                            </Link>
+                          )
+                        })
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <NotificationBell />
+              </div>
+            </div>
+          </header>
+
+          <main className="min-w-0 flex-1">
+            <div className="mx-auto w-full max-w-[1400px] px-4 py-6 md:px-8 md:py-8">
+              {children}
+            </div>
+          </main>
+        </div>
       </div>
     </div>
   )

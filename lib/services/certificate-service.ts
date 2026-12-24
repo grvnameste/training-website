@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import {
   assignmentSubmissions,
   assignments,
+  certificates,
   projectInstanceMilestones,
   projectInstances,
   projectMilestones,
@@ -180,5 +181,76 @@ export async function getCertificateReadiness(
       pending: pendingMilestones,
     },
     blockers,
+  }
+}
+
+export type IssuedCertificate = {
+  serial: string
+  studentName: string
+  courseName: string
+  issuedAt: Date
+  verificationToken: string
+  revokedAt: Date | null
+}
+
+/**
+ * Public verification view: never expose student ids, emails or course ids here.
+ */
+export type PublicCertificate = {
+  serial: string
+  studentName: string
+  courseName: string
+  issuedAt: string
+  status: 'valid' | 'revoked'
+}
+
+export async function getIssuedCertificate(
+  studentId: string,
+  courseId: string
+): Promise<IssuedCertificate | null> {
+  const [row] = await db
+    .select({
+      serial: certificates.serial,
+      studentName: certificates.studentName,
+      courseName: certificates.courseName,
+      issuedAt: certificates.issuedAt,
+      verificationToken: certificates.verificationToken,
+      revokedAt: certificates.revokedAt,
+    })
+    .from(certificates)
+    .where(
+      and(eq(certificates.studentId, studentId), eq(certificates.courseId, courseId))
+    )
+    .limit(1)
+
+  return row ?? null
+}
+
+export async function getPublicCertificateByToken(
+  token: string
+): Promise<PublicCertificate | null> {
+  const trimmed = token.trim()
+  if (!trimmed) return null
+
+  const [row] = await db
+    .select({
+      serial: certificates.serial,
+      studentName: certificates.studentName,
+      courseName: certificates.courseName,
+      issuedAt: certificates.issuedAt,
+      revokedAt: certificates.revokedAt,
+    })
+    .from(certificates)
+    .where(eq(certificates.verificationToken, trimmed))
+    .limit(1)
+
+  if (!row) return null
+
+  return {
+    serial: row.serial,
+    studentName: row.studentName,
+    courseName: row.courseName,
+    issuedAt: row.issuedAt.toISOString(),
+    status: row.revokedAt ? 'revoked' : 'valid',
   }
 }

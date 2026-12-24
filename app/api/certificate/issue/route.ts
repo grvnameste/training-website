@@ -17,6 +17,10 @@ import {
 } from '@/lib/services/course-access-service'
 import { getCertificateReadiness } from '@/lib/services/certificate-service'
 import { recordAudit } from '@/lib/services/audit-service'
+import {
+  createCertificateSerial,
+  createVerificationToken,
+} from '@/lib/certificates/tokens'
 
 const bodySchema = z.object({
   studentId: z.string().uuid(),
@@ -92,6 +96,8 @@ export async function POST(req: Request) {
           courseId,
           studentName: student.name || student.fullName || 'Student',
           courseName: capstone.title,
+          serial: createCertificateSerial(),
+          verificationToken: createVerificationToken(),
         })
         .onConflictDoNothing({
           target: [certificates.studentId, certificates.courseId],

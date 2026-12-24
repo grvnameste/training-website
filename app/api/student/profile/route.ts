@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { requireAuth } from '@/lib/auth/server'
+import { listStudentSkills, replaceStudentSkills } from '@/lib/services/skill-service'
 
 const getSupabaseAdmin = () =>
   createClient(
@@ -29,9 +30,13 @@ export async function GET() {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
+  // `profiles.skills` is a mirror owned by the skill service, which also imports
+  // portfolios created before `user_skills` existed.
+  const skills = await listStudentSkills(context.profile.id)
   const resolved = profile || context.profile
   return NextResponse.json({
     ...resolved,
+    skills: skills.map((skill) => skill.name),
     avatar: resolved.avatar_url || resolved.avatar,
   })
 }
@@ -77,8 +82,9 @@ export async function PUT(req: Request) {
       updatePayload.projects = projects
     }
 
+    // Skills own both `user_skills` and the mirrored `profiles.skills` JSON.
     if (Array.isArray(skills)) {
-      updatePayload.skills = skills
+      await replaceStudentSkills(context.profile.id, skills)
     }
 
     if (resumeData !== undefined && resumeData !== null) {

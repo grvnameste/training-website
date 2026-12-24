@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-import { generateCertificatePDF } from '@/lib/certificates/generatePdf'
+import {
+  formatCertificateDate,
+  generateCertificatePDF,
+} from '@/lib/certificates/generatePdf'
+import { getCertificateVerificationUrl } from '@/lib/certificates/tokens'
 import { getAuthContext } from '@/lib/auth/server'
+import { getIssuedCertificate } from '@/lib/services/certificate-service'
 
 export async function GET(req: Request) {
   const context = await getAuthContext()
@@ -16,43 +20,26 @@ export async function GET(req: Request) {
     return new NextResponse('Missing courseId', { status: 400 })
   }
 
-  const admin = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
-
-  const studentId = context.profile.id
-  const studentName = context.profile.name
-
-  // ✅ CHECK CERTIFICATE
-  const { data: progress } = await admin
-    .from('student_capstone_progress')
-    .select('certificate_issued')
-    .eq('student_id', studentId)
-    .eq('capstone_id', courseId)
-    .maybeSingle()
-
-  if (!progress?.certificate_issued) {
+  const certificate = await getIssuedCertificate(context.profile.id, courseId)
+  if (!certificate) {
     return new NextResponse('Not issued', { status: 403 })
   }
 
-  const { data: course } = await admin
-    .from('courses')
-    .select('title')
-    .eq('id', courseId)
-    .single()
+  const verificationUrl = getCertificateVerificationUrl(certificate.verificationToken)
 
   const pdfBuffer = await generateCertificatePDF({
-    studentName,
-    courseName: course?.title ?? 'Capstone',
-    issueDate: new Date().toDateString(),
-    certificateId: `${studentId}-${courseId}`,
+    studentName: certificate.studentName,
+    courseName: certificate.courseName,
+    issueDate: formatCertificateDate(certificate.issuedAt),
+    serial: certificate.serial,
+    verificationUrl,
   })
 
   return new NextResponse(new Uint8Array(pdfBuffer), {
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': 'attachment; filename=certificate.pdf',
+      'Content-Disposition': `attachment; filename=certificate-${certificate.serial}.pdf`,
+      'Cache-Control': 'no-store',
     },
   })
 }

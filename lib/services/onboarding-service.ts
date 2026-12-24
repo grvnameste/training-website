@@ -4,10 +4,10 @@ import {
   courseEnrollments,
   courses,
   entitlements,
-  profiles,
   studentPreferences,
 } from '@/lib/db/schema'
 import type { AuthContext } from '@/lib/auth/server'
+import { listStudentSkills } from './skill-service'
 
 export interface StudentPreferenceInput {
   goal?: string | null
@@ -54,28 +54,12 @@ export async function upsertPreferences(
   return preferences
 }
 
-function skillNames(value: unknown): string[] {
-  if (!Array.isArray(value)) return []
-  return value
-    .map((item) => {
-      if (typeof item === 'string') return item
-      if (item && typeof item === 'object' && 'name' in item) {
-        return String((item as { name?: unknown }).name ?? '')
-      }
-      return ''
-    })
-    .filter(Boolean)
-}
-
 export async function getRecommendations(ctx: AuthContext, limit = 6) {
-  const [preferences, profileRow, enrolledRows, entitlementRows, courseRows] =
+  const [preferences, currentSkills, enrolledRows, entitlementRows, courseRows] =
     await Promise.all([
       getPreferences(ctx.profile.id),
-      db
-        .select({ skills: profiles.skills })
-        .from(profiles)
-        .where(eq(profiles.id, ctx.profile.id))
-        .limit(1),
+      // The skill service owns profiles.skills; it also promotes legacy portfolios.
+      listStudentSkills(ctx.profile.id),
       db
         .select({ courseId: courseEnrollments.courseId })
         .from(courseEnrollments)
@@ -116,7 +100,7 @@ export async function getRecommendations(ctx: AuthContext, limit = 6) {
   const preferredTopics = (preferences?.preferredTopics ?? []).map((topic) =>
     topic.toLowerCase()
   )
-  const skills = skillNames(profileRow[0]?.skills).map((skill) => skill.toLowerCase())
+  const skills = currentSkills.map((skill) => skill.name.toLowerCase())
   const preferredLevel = preferences?.level ?? null
 
   const scored = courseRows
