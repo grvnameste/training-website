@@ -1,3 +1,4 @@
+import { hash } from 'bcryptjs'
 import { eq, or } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
@@ -12,9 +13,14 @@ import { normalizeRole, provisionProfile, toPublicUser } from '@/lib/auth/users'
 import { enforceRateLimit } from '@/lib/http/rate-limit'
 
 // Constant-cost comparison target so unknown accounts take the same time as
-// wrong passwords and cannot be enumerated.
-const DUMMY_PASSWORD_HASH =
-  '$2b$12$cqiXCYkZD7d9.pTAlq6DeeRgyS2bXFImruLm0.I9rMYdn6gBw5F6O'
+// wrong passwords and cannot be enumerated. It is built at runtime so no
+// bcrypt hash literal sits in source.
+let dummyPasswordHash: Promise<string> | null = null
+
+function getDummyPasswordHash(): Promise<string> {
+  dummyPasswordHash ??= hash(crypto.randomUUID(), 12)
+  return dummyPasswordHash
+}
 
 export async function POST(req: Request) {
   const limited = enforceRateLimit(req, 'auth:login', 10, 60_000)
@@ -46,7 +52,7 @@ export async function POST(req: Request) {
 
   const passwordMatches = await verifyPassword(
     password,
-    user?.passwordHash ?? DUMMY_PASSWORD_HASH
+    user?.passwordHash ?? (await getDummyPasswordHash())
   )
 
   if (!user || !passwordMatches) {

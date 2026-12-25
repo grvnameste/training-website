@@ -526,11 +526,21 @@ function normalize(value) {
   return (value ?? '').toLowerCase()
 }
 
+const WORD_CHAR = /[a-z0-9]/
+
 function matchesPattern(value, pattern) {
   const haystack = normalize(value)
-  if (!haystack) return false
+  if (!haystack || !pattern) return false
   if (pattern.length <= 3) {
-    return new RegExp(`(^|[^a-z0-9])${pattern}([^a-z0-9]|$)`).test(haystack)
+    // Match the pattern only when it is not part of a longer word.
+    let index = haystack.indexOf(pattern)
+    while (index !== -1) {
+      const before = index > 0 ? haystack[index - 1] : ''
+      const after = haystack[index + pattern.length] ?? ''
+      if (!WORD_CHAR.test(before) && !WORD_CHAR.test(after)) return true
+      index = haystack.indexOf(pattern, index + 1)
+    }
+    return false
   }
   return haystack.includes(pattern)
 }
